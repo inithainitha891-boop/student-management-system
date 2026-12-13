@@ -1,0 +1,33 @@
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #f3f4f6;
+}
+
+.container {
+  padding: 35px;
+}
+
+h1 {
+  color: #243b70;
+}
+
+.dashboard {
+  display: flex;
+  gap: 25px;
+  margin-top: 30px;
+}
+
+.card {
+  background: white;
+  padding: 25px;
+  width: 220px;
+  border-radius: 12px;
+  box-shadow: 0 3px 12px #0001;
+}
+
+.card h3 {
+  color: #2563eb;
+  font-size: 30px;
+}
