@@ -1,8 +1,9 @@
 
 import React, { useEffect, useState } from 'react';
+import './App.css';
 
-// Correct Render Backend URL
-const API_URL = 'https://student-management-system-1-3xho.onrender.com/students';
+// Correct Backend URL
+const API_URL = 'https://student-management-system-1-3xho.onrender.com/api/students';
 
 function App() {
   const [students, setStudents] = useState([]);
@@ -19,20 +20,25 @@ function App() {
     email: ''
   });
 
+  // Load students
   async function loadStudents() {
     try {
       setLoading(true);
       setError('');
 
       const response = await fetch(API_URL);
-
       const data = await response.json();
 
       if (!response.ok) {
         throw new Error(data.message || 'Unable to load students');
       }
 
+      if (!Array.isArray(data)) {
+        throw new Error('Invalid student data received');
+      }
+
       setStudents(data);
+
     } catch (err) {
       setError(err.message);
     } finally {
@@ -44,6 +50,7 @@ function App() {
     loadStudents();
   }, []);
 
+  // Handle input
   function handleChange(e) {
     setForm({
       ...form,
@@ -51,8 +58,10 @@ function App() {
     });
   }
 
+  // Add or Update student
   async function handleSubmit(e) {
     e.preventDefault();
+
     setMessage('');
     setError('');
 
@@ -72,7 +81,7 @@ function App() {
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.message || 'Operation failed');
+        throw new Error(data.message || 'Student operation failed');
       }
 
       setMessage(data.message);
@@ -92,6 +101,7 @@ function App() {
     }
   }
 
+  // Edit student
   function handleEdit(student) {
     setEditingId(student.id);
 
@@ -102,13 +112,19 @@ function App() {
       email: student.email || ''
     });
 
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({
+      top: 0,
+      behavior: 'smooth'
+    });
   }
 
+  // Delete student
   async function handleDelete(id) {
-    if (!window.confirm('Are you sure you want to delete this student?')) {
-      return;
-    }
+    const confirmDelete = window.confirm(
+      'Are you sure you want to delete this student?'
+    );
+
+    if (!confirmDelete) return;
 
     try {
       setMessage('');
@@ -132,6 +148,7 @@ function App() {
     }
   }
 
+  // Cancel edit
   function cancelEdit() {
     setEditingId(null);
 
@@ -143,7 +160,7 @@ function App() {
     });
   }
 
-  // Frontend search (no separate backend search route needed)
+  // Search students in frontend
   const filteredStudents = students.filter(student => {
     const searchText = search.toLowerCase();
 
@@ -155,12 +172,13 @@ function App() {
     );
   });
 
-  const departments = new Set(
-    students.map(student => student.department).filter(Boolean)
-  );
+  const departmentCount = new Set(
+    students.map(s => s.department).filter(Boolean)
+  ).size;
 
   return (
     <div className="app">
+
       <header className="header">
         <h1>🎓 Student Management System</h1>
         <p>Manage your students easily</p>
@@ -176,14 +194,17 @@ function App() {
 
           <div className="stat-card">
             <h3>Departments</h3>
-            <strong>{departments.size}</strong>
+            <strong>{departmentCount}</strong>
           </div>
         </section>
 
         <section className="form-card">
-          <h2>{editingId ? '✏️ Edit Student' : '➕ Add New Student'}</h2>
+          <h2>
+            {editingId ? '✏️ Edit Student' : '➕ Add New Student'}
+          </h2>
 
           <form onSubmit={handleSubmit}>
+
             <input
               name="name"
               placeholder="Student Name"
@@ -230,11 +251,17 @@ function App() {
                 Cancel
               </button>
             )}
+
           </form>
         </section>
 
-        {message && <p className="success">{message}</p>}
-        {error && <p className="error">{error}</p>}
+        {message && (
+          <p className="success">{message}</p>
+        )}
+
+        {error && (
+          <p className="error">{error}</p>
+        )}
 
         <section className="table-card">
           <h2>📚 Student Details</h2>
@@ -270,6 +297,7 @@ function App() {
                       <td>{student.register_number}</td>
                       <td>{student.email}</td>
                       <td>{student.department}</td>
+
                       <td>
                         <button
                           className="edit-btn"
@@ -290,13 +318,16 @@ function App() {
 
                   {filteredStudents.length === 0 && (
                     <tr>
-                      <td colSpan="6">No students found.</td>
+                      <td colSpan="6">
+                        No students found.
+                      </td>
                     </tr>
                   )}
                 </tbody>
               </table>
             </div>
           )}
+
         </section>
 
       </main>
