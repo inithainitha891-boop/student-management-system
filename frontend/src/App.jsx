@@ -1,7 +1,11 @@
 
 import React, { useEffect, useState } from 'react';
 
-const API_URL = 'http://localhost:5000/api/students';
+
+const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+const API_URL = `${API_BASE}/api/students`;
+
+
 
 function App() {
   const [students, setStudents] = useState([]);
@@ -24,7 +28,7 @@ function App() {
       setError('');
 
       const url = query.trim()
-        ? `http://localhost:5000/api/search?q=${encodeURIComponent(query)}`
+        ? `${API_BASE}/api/search?q=${encodeURIComponent(query)}`
         : API_URL;
 
       const response = await fetch(url);
