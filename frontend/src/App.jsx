@@ -1,9 +1,8 @@
 
 import React, { useEffect, useState } from 'react';
 
-// Render Backend API URL
-const API_BASE = "https://student-management-system-or93.onrender.com";
-const API_URL = `${API_BASE}/api/students`;
+// Correct Render Backend URL
+const API_URL = 'https://student-management-system-1-3xho.onrender.com/students';
 
 function App() {
   const [students, setStudents] = useState([]);
@@ -15,27 +14,24 @@ function App() {
 
   const [form, setForm] = useState({
     name: '',
-    email: '',
+    register_number: '',
     department: '',
-    year: ''
+    email: ''
   });
 
-  async function loadStudents(query = '') {
+  async function loadStudents() {
     try {
       setLoading(true);
       setError('');
 
-      const url = query.trim()
-        ? `${API_BASE}/api/search?q=${encodeURIComponent(query)}`
-        : API_URL;
-
-      const response = await fetch(url);
-
-      if (!response.ok) {
-        throw new Error('Unable to load students');
-      }
+      const response = await fetch(API_URL);
 
       const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || 'Unable to load students');
+      }
+
       setStudents(data);
     } catch (err) {
       setError(err.message);
@@ -45,8 +41,8 @@ function App() {
   }
 
   useEffect(() => {
-    loadStudents(search);
-  }, [search]);
+    loadStudents();
+  }, []);
 
   function handleChange(e) {
     setForm({
@@ -70,10 +66,7 @@ function App() {
         headers: {
           'Content-Type': 'application/json'
         },
-        body: JSON.stringify({
-          ...form,
-          year: form.year ? Number(form.year) : null
-        })
+        body: JSON.stringify(form)
       });
 
       const data = await response.json();
@@ -86,13 +79,13 @@ function App() {
 
       setForm({
         name: '',
-        email: '',
+        register_number: '',
         department: '',
-        year: ''
+        email: ''
       });
 
       setEditingId(null);
-      await loadStudents(search);
+      await loadStudents();
 
     } catch (err) {
       setError(err.message);
@@ -104,9 +97,9 @@ function App() {
 
     setForm({
       name: student.name || '',
-      email: student.email || '',
+      register_number: student.register_number || '',
       department: student.department || '',
-      year: student.year || ''
+      email: student.email || ''
     });
 
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -118,6 +111,9 @@ function App() {
     }
 
     try {
+      setMessage('');
+      setError('');
+
       const response = await fetch(`${API_URL}/${id}`, {
         method: 'DELETE'
       });
@@ -129,9 +125,7 @@ function App() {
       }
 
       setMessage(data.message);
-      setError('');
-
-      await loadStudents(search);
+      await loadStudents();
 
     } catch (err) {
       setError(err.message);
@@ -143,11 +137,27 @@ function App() {
 
     setForm({
       name: '',
-      email: '',
+      register_number: '',
       department: '',
-      year: ''
+      email: ''
     });
   }
+
+  // Frontend search (no separate backend search route needed)
+  const filteredStudents = students.filter(student => {
+    const searchText = search.toLowerCase();
+
+    return (
+      (student.name || '').toLowerCase().includes(searchText) ||
+      (student.email || '').toLowerCase().includes(searchText) ||
+      (student.department || '').toLowerCase().includes(searchText) ||
+      (student.register_number || '').toLowerCase().includes(searchText)
+    );
+  });
+
+  const departments = new Set(
+    students.map(student => student.department).filter(Boolean)
+  );
 
   return (
     <div className="app">
@@ -157,6 +167,7 @@ function App() {
       </header>
 
       <main className="content">
+
         <section className="stats">
           <div className="stat-card">
             <h3>Total Students</h3>
@@ -165,9 +176,7 @@ function App() {
 
           <div className="stat-card">
             <h3>Departments</h3>
-            <strong>
-              {new Set(students.map(s => s.department).filter(Boolean)).size}
-            </strong>
+            <strong>{departments.size}</strong>
           </div>
         </section>
 
@@ -197,15 +206,15 @@ function App() {
               placeholder="Department"
               value={form.department}
               onChange={handleChange}
+              required
             />
 
             <input
-              name="year"
-              type="number"
-              min="1"
-              placeholder="Year"
-              value={form.year}
+              name="register_number"
+              placeholder="Register Number"
+              value={form.register_number}
               onChange={handleChange}
+              required
             />
 
             <button className="primary-btn" type="submit">
@@ -232,7 +241,7 @@ function App() {
 
           <input
             className="search"
-            placeholder="🔍 Search by name, email or department..."
+            placeholder="🔍 Search by name, email, department or register number..."
             value={search}
             onChange={e => setSearch(e.target.value)}
           />
@@ -246,21 +255,21 @@ function App() {
                   <tr>
                     <th>ID</th>
                     <th>Name</th>
+                    <th>Register Number</th>
                     <th>Email</th>
                     <th>Department</th>
-                    <th>Year</th>
                     <th>Actions</th>
                   </tr>
                 </thead>
 
                 <tbody>
-                  {students.map(student => (
+                  {filteredStudents.map(student => (
                     <tr key={student.id}>
                       <td>{student.id}</td>
                       <td>{student.name}</td>
+                      <td>{student.register_number}</td>
                       <td>{student.email}</td>
                       <td>{student.department}</td>
-                      <td>{student.year || '-'}</td>
                       <td>
                         <button
                           className="edit-btn"
@@ -279,7 +288,7 @@ function App() {
                     </tr>
                   ))}
 
-                  {students.length === 0 && (
+                  {filteredStudents.length === 0 && (
                     <tr>
                       <td colSpan="6">No students found.</td>
                     </tr>
@@ -289,6 +298,7 @@ function App() {
             </div>
           )}
         </section>
+
       </main>
     </div>
   );
