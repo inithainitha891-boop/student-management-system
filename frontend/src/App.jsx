@@ -1,11 +1,9 @@
 
 import React, { useEffect, useState } from 'react';
 
-
-const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+// Render Backend API URL
+const API_BASE = "https://student-management-system-or93.onrender.com";
 const API_URL = `${API_BASE}/api/students`;
-
-
 
 function App() {
   const [students, setStudents] = useState([]);
@@ -85,15 +83,17 @@ function App() {
       }
 
       setMessage(data.message);
+
       setForm({
         name: '',
         email: '',
         department: '',
         year: ''
       });
-      setEditingId(null);
 
+      setEditingId(null);
       await loadStudents(search);
+
     } catch (err) {
       setError(err.message);
     }
@@ -101,6 +101,7 @@ function App() {
 
   function handleEdit(student) {
     setEditingId(student.id);
+
     setForm({
       name: student.name || '',
       email: student.email || '',
@@ -129,7 +130,9 @@ function App() {
 
       setMessage(data.message);
       setError('');
+
       await loadStudents(search);
+
     } catch (err) {
       setError(err.message);
     }
@@ -137,6 +140,7 @@ function App() {
 
   function cancelEdit() {
     setEditingId(null);
+
     setForm({
       name: '',
       email: '',

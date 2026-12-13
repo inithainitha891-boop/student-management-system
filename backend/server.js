@@ -1,111 +1,186 @@
 
-const express = require("express");
-const cors = require("cors");
-const db = require("./db");
+const express = require('express');
+const cors = require('cors');
+require('dotenv').config();
+
+const db = require('./db');
 
 const app = express();
 
+// Middleware
 app.use(cors());
 app.use(express.json());
 
-// Home API
-app.get("/", (req, res) => {
-    res.send("Student Management System API Running!");
+// Home Route
+app.get('/', (req, res) => {
+    res.send('Student Management API is Running!');
 });
 
-// Get All Students
-app.get("/api/students", async (req, res) => {
-    try {
-        const [students] = await db.query(
-            "SELECT * FROM students ORDER BY id DESC"
-        );
-        res.json(students);
-    } catch (error) {
-        res.status(500).json({ message: error.message });
-    }
-});
-
-// Add Student
-app.post("/api/students", async (req, res) => {
-    try {
-        const { name, email, department, year } = req.body;
-
-        if (!name || !email) {
-            return res.status(400).json({
-                message: "Name and email are required"
+// Test Database Route
+app.get('/test-db', (req, res) => {
+    db.query('SELECT 1', (err, result) => {
+        if (err) {
+            return res.status(500).json({
+                message: 'Database connection failed',
+                error: err.message
             });
         }
 
-        const [result] = await db.query(
-            "INSERT INTO students (name, email, department, year) VALUES (?, ?, ?, ?)",
-            [name, email, department || "", year || null]
-        );
-
-        res.status(201).json({
-            message: "Student added successfully",
-            id: result.insertId
+        res.json({
+            message: 'Database connected successfully!'
         });
-    } catch (error) {
-        res.status(500).json({ message: error.message });
-    }
+    });
 });
 
-// Update Student
-app.put("/api/students/:id", async (req, res) => {
-    try {
-        const { name, email, department, year } = req.body;
+// 1. CREATE - Register Student
+app.post('/students', (req, res) => {
+    const { name, register_number, department, email } = req.body;
 
-        const [result] = await db.query(
-            "UPDATE students SET name=?, email=?, department=?, year=? WHERE id=?",
-            [name, email, department || "", year || null, req.params.id]
-        );
+    if (!name || !register_number || !department || !email) {
+        return res.status(400).json({
+            message: 'All fields are required!'
+        });
+    }
 
-        if (result.affectedRows === 0) {
-            return res.status(404).json({ message: "Student not found" });
+    const sql = `
+        INSERT INTO students
+        (name, register_number, department, email)
+        VALUES (?, ?, ?, ?)
+    `;
+
+    db.query(sql, [name, register_number, department, email],
+        (err, result) => {
+            if (err) {
+                return res.status(500).json({
+                    message: 'Error registering student',
+                    error: err.message
+                });
+            }
+
+            res.status(201).json({
+                message: 'Student registered successfully!',
+                studentId: result.insertId
+            });
+        }
+    );
+});
+
+// 2. READ - Get All Students
+app.get('/students', (req, res) => {
+    const sql = 'SELECT * FROM students';
+
+    db.query(sql, (err, result) => {
+        if (err) {
+            return res.status(500).json({
+                message: 'Error retrieving students',
+                error: err.message
+            });
         }
 
-        res.json({ message: "Student updated successfully" });
-    } catch (error) {
-        res.status(500).json({ message: error.message });
-    }
+        res.status(200).json(result);
+    });
 });
 
-// Delete Student
-app.delete("/api/students/:id", async (req, res) => {
-    try {
-        const [result] = await db.query(
-            "DELETE FROM students WHERE id=?",
-            [req.params.id]
-        );
+// 3. READ - Get Student By ID
+app.get('/students/:id', (req, res) => {
+    const id = req.params.id;
 
-        if (result.affectedRows === 0) {
-            return res.status(404).json({ message: "Student not found" });
+    db.query(
+        'SELECT * FROM students WHERE id = ?',
+        [id],
+        (err, result) => {
+            if (err) {
+                return res.status(500).json({
+                    message: 'Error retrieving student',
+                    error: err.message
+                });
+            }
+
+            if (result.length === 0) {
+                return res.status(404).json({
+                    message: 'Student not found'
+                });
+            }
+
+            res.status(200).json(result[0]);
         }
-
-        res.json({ message: "Student deleted successfully" });
-    } catch (error) {
-        res.status(500).json({ message: error.message });
-    }
+    );
 });
 
-// Search Student
-app.get("/api/search", async (req, res) => {
-    try {
-        const search = `%${req.query.q || ""}%`;
+// 4. UPDATE - Update Student
+app.put('/students/:id', (req, res) => {
+    const id = req.params.id;
 
-        const [students] = await db.query(
-            "SELECT * FROM students WHERE name LIKE ? OR email LIKE ? OR department LIKE ?",
-            [search, search, search]
-        );
+    const { name, register_number, department, email } = req.body;
 
-        res.json(students);
-    } catch (error) {
-        res.status(500).json({ message: error.message });
+    if (!name || !register_number || !department || !email) {
+        return res.status(400).json({
+            message: 'All fields are required!'
+        });
     }
+
+    const sql = `
+        UPDATE students
+        SET name = ?, register_number = ?,
+            department = ?, email = ?
+        WHERE id = ?
+    `;
+
+    db.query(
+        sql,
+        [name, register_number, department, email, id],
+        (err, result) => {
+            if (err) {
+                return res.status(500).json({
+                    message: 'Error updating student',
+                    error: err.message
+                });
+            }
+
+            if (result.affectedRows === 0) {
+                return res.status(404).json({
+                    message: 'Student not found'
+                });
+            }
+
+            res.status(200).json({
+                message: 'Student updated successfully!'
+            });
+        }
+    );
 });
 
-const PORT = process.env.PORT || 5000;
+// 5. DELETE - Delete Student
+app.delete('/students/:id', (req, res) => {
+    const id = req.params.id;
+
+    db.query(
+        'DELETE FROM students WHERE id = ?',
+        [id],
+        (err, result) => {
+            if (err) {
+                return res.status(500).json({
+                    message: 'Error deleting student',
+                    error: err.message
+                });
+            }
+
+            if (result.affectedRows === 0) {
+                return res.status(404).json({
+                    message: 'Student not found'
+                });
+            }
+
+            res.status(200).json({
+                message: 'Student deleted successfully!'
+            });
+        }
+    );
+});
+
+// Server Start - Keep this at the bottom
+const PORT = process.env.PORT || 3000;
 
 app.listen(PORT, () => {
-    console.log(`Server running on http://localhost:${PORT}`);
+    console.log(`Server running at http://localhost:${PORT}`);
 });
